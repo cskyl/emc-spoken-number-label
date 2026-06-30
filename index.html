@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EMC — verify the spoken number</title>
+<style>
+  :root{--bg:#f4f5f7;--card:#fff;--ink:#1c2330;--mut:#6b7280;--accent:#2563eb;--ok:#15803d;--bad:#b91c1c;--un:#b45309}
+  *{box-sizing:border-box} body{margin:0;font:14px/1.5 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);display:flex;height:100vh}
+  #side{width:300px;min-width:300px;background:#fff;border-right:1px solid #dde1e6;display:flex;flex-direction:column}
+  #side h1{font-size:15px;margin:12px 14px 2px}
+  #bar{height:6px;background:#e5e7eb;margin:6px 14px;border-radius:9px;overflow:hidden}#bar>div{height:100%;background:var(--ok);width:0;transition:width .2s}
+  .mut{color:var(--mut);font-size:11.5px;margin:2px 14px 6px}
+  #ctrls{padding:0 14px 8px;display:flex;gap:6px;flex-wrap:wrap}#ctrls select{font:inherit;font-size:12px;padding:4px 6px;border:1px solid #cfd5dd;border-radius:6px}
+  #list{flex:1;overflow-y:auto}
+  .it{padding:6px 14px;border-bottom:1px solid #f0f2f5;cursor:pointer;font-size:12px;display:flex;align-items:center;gap:6px}
+  .it:hover{background:#f5f8ff}.it.cur{background:#e8f0fe;border-left:3px solid var(--accent)}
+  .dot{width:9px;height:9px;border-radius:99px;background:#d1d5db;flex:none}.dot.ok{background:var(--ok)}.dot.bad{background:var(--bad)}.dot.un{background:var(--un)}
+  #sb{border-top:1px solid #dde1e6;padding:10px 14px}#sb input{width:100%;margin-bottom:6px;padding:6px 8px;border:1px solid #cfd5dd;border-radius:6px;font:inherit}
+  button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 12px;font:inherit;font-weight:600;cursor:pointer}
+  .btn2{background:#374151;font-size:12px;padding:7px 10px}
+  #main{flex:1;overflow-y:auto;padding:18px 26px 70px}.card{background:var(--card);border:1px solid #e2e5ea;border-radius:14px;padding:16px 20px;max-width:780px;margin:auto}
+  .tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;border-radius:99px;background:#eef2ff;color:#3730a3;margin-right:6px}
+  .vidwrap{position:relative;width:100%;max-width:680px;aspect-ratio:16/9;margin:8px 0;background:#000;border-radius:10px;overflow:hidden}
+  .vidwrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .claim{font-size:16px;margin:10px 0 2px}.claim b{color:var(--accent);font-size:22px}
+  .phrase{font-style:italic;color:#374151;margin:2px 0 8px}
+  .tx{font-size:12.5px;color:#4b5563;background:#fafbfc;border:1px solid #eceff3;border-radius:8px;padding:8px 10px;max-height:120px;overflow:auto;white-space:pre-wrap}.tx mark{background:#fde68a}
+  .acts{display:flex;gap:10px;margin:14px 0 6px;flex-wrap:wrap}.acts button{flex:1;min-width:120px}.b-ok{background:var(--ok)}.b-bad{background:var(--bad)}.b-un{background:var(--un)}
+  #wrongbox{margin:8px 0;display:none}#wrongbox input{font:inherit;padding:7px 9px;border:1px solid #cfd5dd;border-radius:7px;width:160px}
+  .nav{display:flex;gap:10px;margin-top:12px}.nav button{background:#6b7280}
+  .hint{color:var(--mut);font-size:11.5px;margin-top:8px}
+  textarea{width:100%;margin-top:6px;padding:6px 8px;border:1px solid #cfd5dd;border-radius:7px;font:inherit;font-size:12.5px}
+  details{margin-top:8px}summary{cursor:pointer;font-size:12px;color:var(--mut)}
+  #ghstatus{font-size:11.5px;margin-top:4px}
+</style>
+</head>
+<body>
+<div id="side">
+  <h1>Verify the spoken number</h1>
+  <div id="bar"><div></div></div>
+  <div class="mut" id="counts"></div>
+  <div id="ctrls">
+    <select id="fdim" onchange="render()"><option value="">all dims</option></select>
+    <select id="fst" onchange="render()"><option value="">all</option><option value="todo">unjudged</option>
+      <option value="ok">correct</option><option value="bad">wrong</option><option value="un">unclear</option></select>
+  </div>
+  <div id="list"></div>
+  <div id="sb">
+    <input id="rater" placeholder="your name (required)">
+    <div style="display:flex;gap:6px"><button style="flex:1" onclick="dl()">⬇ Download</button><button class="btn2" style="flex:1" onclick="saveGH()">☁ Save to repo</button></div>
+    <details><summary>GitHub save setup</summary>
+      <input id="ghtok" placeholder="fine-grained token (Contents:RW)" style="margin-top:6px">
+      <div class="mut" id="ghstatus"></div></details>
+  </div>
+</div>
+<div id="main"><div class="card" id="card">Loading…</div></div>
+<script src="data.js"></script>
+<script>
+// ==== set after repo is created ====
+const REPO_OWNER="cskyl", REPO_NAME="emc-spoken-number-label";
+// ===================================
+let cur=0,J={};
+const $=s=>document.querySelector(s);
+function rn(){return ($('#rater').value||'anon').trim()}
+function load(){J=JSON.parse(localStorage.getItem('emclabel_'+rn())||'{}')}
+function sv(){localStorage.setItem('emclabel_'+rn(),JSON.stringify(J))}
+function esc(s){const d=document.createElement('div');d.textContent=(s==null?'':String(s));return d.innerHTML}
+$('#rater').addEventListener('change',()=>{load();render();show(cur)});
+$('#ghtok').addEventListener('change',e=>localStorage.setItem('emcghtok',e.target.value));
+$('#ghtok').value=localStorage.getItem('emcghtok')||'';
+[...new Set(FACTS.map(f=>f.dimension))].sort().forEach(d=>fdim.insertAdjacentHTML('beforeend',`<option>${esc(d)}</option>`));
+function st(v){const j=J[v];return !j?'todo':j.verdict}
+function filtered(){const d=fdim.value,s=fst.value;return FACTS.map((f,i)=>i).filter(i=>{
+  if(d&&FACTS[i].dimension!==d)return false;const v=st(FACTS[i].vid);
+  if(s==='todo')return v==='todo';if(s&&s!==v)return false;return true})}
+function render(){load();const L=$('#list');L.innerHTML='';let done=0;FACTS.forEach(f=>{if(st(f.vid)!=='todo')done++});
+  filtered().forEach(i=>{const f=FACTS[i],v=st(f.vid);
+    L.insertAdjacentHTML('beforeend',`<div class="it ${i===cur?'cur':''}" onclick="show(${i})"><span class="dot ${v==='todo'?'':v}"></span><b>${esc(f.value)}</b> ${esc(f.unit)} · <span style="color:#6b7280">${esc(f.dimension)}</span></div>`)});
+  $('#counts').textContent=`${done}/${FACTS.length} judged · ${filtered().length} shown`;$('#bar>div').style.width=(100*done/FACTS.length)+'%'}
+function hl(tx,p){tx=esc(tx);p=esc((p||'').trim());if(p){try{const re=new RegExp(p.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i');tx=tx.replace(re,m=>'<mark>'+m+'</mark>')}catch(e){}}return tx}
+function show(i){cur=i;load();const f=FACTS[i],j=J[f.vid]||{};
+  const yt=`https://www.youtube-nocookie.com/embed/${f.vid}?start=${f.yt0}&end=${f.yt1}&rel=0&autoplay=1`;
+  $('#card').innerHTML=`<div><span class="tag">${esc(f.dimension)}</span><span class="tag">${esc(f.vid)}</span><span class="mut" style="margin:0">clip ${f.yt0}-${f.yt1}s</span></div>
+    <div class="vidwrap"><iframe src="${yt}" allow="autoplay; encrypted-media" allowfullscreen></iframe></div>
+    <div class="claim">Does the speaker SAY: <b>${esc(f.value)}</b> ${esc(f.unit)}?</div>
+    <div class="phrase">claimed phrase: “${esc(f.phrase)}”${f.topic?` · topic: ${esc(f.topic)}`:''}</div>
+    <div class="tx">${hl(f.transcript,f.phrase)}</div>
+    <div class="acts"><button class="b-ok" onclick="mark('ok')">✓ Correct (1)</button>
+      <button class="b-bad" onclick="mark('bad')">✗ Wrong (2)</button>
+      <button class="b-un" onclick="mark('un')">? Unclear (3)</button></div>
+    <div id="wrongbox">correct number: <input id="cv" value="${esc(j.corrected_value||'')}" placeholder="actual value"> ${esc(f.unit)}</div>
+    <textarea id="note" placeholder="optional note" onchange="setNote(this.value)">${esc(j.notes||'')}</textarea>
+    <div class="nav"><button onclick="show(${(i-1+FACTS.length)%FACTS.length})">◀ prev (k)</button><button onclick="next()">next ▶ (j)</button>
+      <a href="https://www.youtube.com/watch?v=${f.vid}&t=${f.yt0}s" target="_blank" style="text-decoration:none"><button style="background:#9ca3af">open on YouTube</button></a></div>
+    <div class="hint">Keys: 1 correct · 2 wrong · 3 unclear · j next · k prev. The claimed phrase is highlighted in the transcript. If the embed is blocked, use “open on YouTube”.</div>`;
+  if(j.verdict==='bad')$('#wrongbox').style.display='block';render()}
+function mark(v){load();const f=FACTS[cur],j=J[f.vid]=J[f.vid]||{};j.verdict=v;j.t=Date.now();
+  if(v==='bad'){$('#wrongbox').style.display='block';const cv=$('#cv');if(cv)j.corrected_value=cv.value}
+  sv();render();if(v!=='bad')setTimeout(next,120)}
+function setNote(t){load();(J[FACTS[cur].vid]=J[FACTS[cur].vid]||{}).notes=t;sv()}
+function next(){const f=filtered(),p=f.indexOf(cur);show(f[(p+1)%f.length]??(cur+1)%FACTS.length)}
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName))return;
+  if(e.key==='1')mark('ok');else if(e.key==='2')mark('bad');else if(e.key==='3')mark('un');
+  else if(e.key==='j')next();else if(e.key==='k')show((cur-1+FACTS.length)%FACTS.length)});
+function payload(){load();return{verifier:rn(),date:new Date().toISOString(),total:FACTS.length,judged:Object.keys(J).length,judgments:J}}
+function dl(){const b=new Blob([JSON.stringify(payload(),null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`emclabel_${rn()}.json`;a.click()}
+async function saveGH(){
+  const tok=$('#ghtok').value.trim();const name=rn();
+  if(!tok){$('#ghstatus').innerHTML='⚠ paste a token in “GitHub save setup” first';return}
+  if(name==='anon'){$('#ghstatus').innerHTML='⚠ enter your name first';return}
+  const path=`results/emclabel_${name}.json`;
+  const api=`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${path}`;
+  $('#ghstatus').textContent='saving…';
+  let sha=undefined;
+  try{const g=await fetch(api,{headers:{Authorization:'token '+tok}});if(g.ok)sha=(await g.json()).sha}catch(e){}
+  const body={message:`labels: ${name} (${Object.keys(J).length}/${FACTS.length})`,
+    content:btoa(unescape(encodeURIComponent(JSON.stringify(payload(),null,2)))),...(sha?{sha}:{})};
+  try{const r=await fetch(api,{method:'PUT',headers:{Authorization:'token '+tok,'Content-Type':'application/json'},body:JSON.stringify(body)});
+    $('#ghstatus').innerHTML=r.ok?`✅ saved to ${path}`:`❌ ${r.status}: ${(await r.json()).message||'failed'}`;}
+  catch(e){$('#ghstatus').innerHTML='❌ '+e}
+}
+render();show(0);
+</script>
+</body>
+</html>
