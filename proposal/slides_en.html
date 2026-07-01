@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EMC-Bench — Proposal</title>
+<style>
+  :root{--ink:#1a2230;--mut:#5b6472;--accent:#1d4ed8;--ok:#15803d;--bad:#b91c1c;--line:#e3e7ec;--bg:#fbfcfd}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;font:19px/1.55 "Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:#eef1f4}
+  #deck{height:100vh;overflow:hidden}
+  .slide{display:none;height:100vh;padding:56px 84px 72px;background:var(--bg);flex-direction:column;overflow:auto}
+  .slide.on{display:flex}
+  h1{font-size:40px;line-height:1.15;margin:0 0 6px} h2{font-size:30px;margin:0 0 14px;color:var(--ink)}
+  .kick{color:var(--accent);font-weight:700;letter-spacing:.02em;text-transform:uppercase;font-size:14px;margin-bottom:10px}
+  ul{margin:6px 0 0;padding-left:22px} li{margin:9px 0} li small{color:var(--mut)}
+  .big{font-size:23px} b.n{color:var(--accent)} .ok{color:var(--ok)} .bad{color:var(--bad)}
+  .cols{display:flex;gap:34px}.cols>div{flex:1}
+  table{border-collapse:collapse;font-size:16px;margin-top:8px;width:100%}
+  th,td{border:1px solid var(--line);padding:6px 10px;text-align:left} th{background:#f0f3f7}
+  .call{background:#fff;border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:8px;padding:12px 16px;margin:12px 0;font-size:20px}
+  .quote{font-size:24px;line-height:1.35;color:#111827;border-left:4px solid var(--accent);padding-left:16px;margin:10px 0}
+  .foot{position:fixed;bottom:16px;left:84px;right:84px;display:flex;justify-content:space-between;color:var(--mut);font-size:13px;border-top:1px solid var(--line);padding-top:8px}
+  .center{justify-content:center} .muted{color:var(--mut)}
+  .pill{display:inline-block;background:#eef2ff;color:#3730a3;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:700;margin-right:6px}
+  @media print{.slide{display:flex!important;page-break-after:always;height:auto;min-height:96vh}#nav{display:none}}
+  #nav{position:fixed;bottom:14px;right:20px;display:flex;gap:8px}#nav button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:5px 10px;cursor:pointer;font:inherit}
+</style>
+</head>
+<body>
+<div id="deck">
+
+<section class="slide center">
+  <div class="kick">Research proposal · for direction sign-off</div>
+  <h1>Do frontier models actually understand<br>long-horizon <span style="color:var(--accent)">video + audio</span>?</h1>
+  <p class="big muted">EMC-Bench — a real-video/-audio benchmark that separates <b>perception</b> from
+  <b>reasoning</b>, and what it tells us to build next.</p>
+  <p class="muted" style="margin-top:26px">Multimodal-LLM research · built on Sekai egocentric walks + SpeechVideoSet speech clips</p>
+</section>
+
+<section class="slide">
+  <div class="kick">The question</div>
+  <h2>Is "long-horizon multimodal reasoning" actually hard for the frontier?</h2>
+  <ul class="big">
+    <li>Agents increasingly consume <b>long video + audio</b> over many turns / days.</li>
+    <li>Everyone claims "long-horizon multimodal memory / reasoning" is the frontier.</li>
+    <li>But <b>is it?</b> Or is the model just re-reading a transcript it could have been handed?</li>
+  </ul>
+  <div class="call">Our design answers this cleanly — by measuring the same task <b>with</b> vs
+  <b>without</b> the raw video/audio.</div>
+</section>
+
+<section class="slide">
+  <div class="kick">Method — the one idea that makes it clean</div>
+  <h2>Every task, two conditions</h2>
+  <div class="cols">
+    <div>
+      <p class="pill">real_av</p>
+      <p>The model gets the <b>actual mp4 clips</b> — it must hear / read them itself.</p>
+      <p class="pill">tool_text</p>
+      <p>The model gets the <b>ASR transcript + OCR text</b> instead — a <b>perception-free upper bound</b>.</p>
+      <div class="call" style="font-size:18px"><b>tool_text − real_av = the perception gap.</b></div>
+    </div>
+    <div>
+      <p class="muted">Real data, human-relevant:</p>
+      <ul>
+        <li><b>Sekai</b> egocentric city walks (ambient audio, rich signage)</li>
+        <li><b>SpeechVideoSet</b> broadcast/speech clips (real speech + on-screen chyrons + transcripts)</li>
+      </ul>
+      <p class="muted">Tiers built: long-horizon memory, audio-visual binding, cross-video numeric
+      aggregation, multi-topic interleaving, hard aggregation.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kick">Finding 1 — the (surprising) negative result</div>
+  <h2>Give the frontier the transcript, and everything is solved</h2>
+  <div class="call big"><b>tool_text ≈ 0.99</b> on <b>every</b> tier for frontier models.</div>
+  <ul>
+    <li>Long-horizon memory — solved in text.</li>
+    <li>Multi-clip ordering &amp; source binding — solved in text.</li>
+    <li>Cross-video numeric reasoning, belief revision, multi-topic interleaving — solved in text.</li>
+  </ul>
+  <div class="quote">"If the decisive variable can be copied from ASR/OCR into a text prompt,
+  the video is just an expensive serialization format."</div>
+</section>
+
+<section class="slide">
+  <div class="kick">Finding 2 — where the frontier DOES fail</div>
+  <h2>Only perception precision — and it's a treadmill</h2>
+  <div class="cols">
+    <div>
+      <ul>
+        <li>Small / low-contrast <b>on-screen text</b> → frontier <b class="bad">&lt;60%</b>.</li>
+        <li>Recovering <b>many spoken numbers exactly</b> → collapses with chain length K:</li>
+      </ul>
+      <table>
+        <tr><th>K (numbers to aggregate)</th><th>real_av</th><th>tool_text</th></tr>
+        <tr><td>5–6</td><td>0.81</td><td>~0.99</td></tr>
+        <tr><td>8</td><td class="bad">0.50</td><td>~1.0</td></tr>
+        <tr><td>10</td><td class="bad">0.39</td><td>~1.0</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="call"><b>Pure perception:</b> tool_text ≈ 1.0 and single-number recall ≈ 1.0 —
+      it hears one number fine, but mis-hears when it must recover <i>all</i> of them.</div>
+      <p class="muted">This is a real failure surface — but "smaller text, more numbers" is a
+      <b>treadmill</b>: scores drop, the story doesn't change.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kick">Finding 3 — structure isn't the lever; open ≪ closed</div>
+  <h2>Interleaving doesn't challenge the frontier; the open model can't reason</h2>
+  <ul>
+    <li>Interleaving several topics into one long conversation: frontier interference <b>≈ 0</b>
+      (keeps threads apart effortlessly). The <b>open</b> model (Qwen-Omni) pays <b>+0.13</b>.</li>
+    <li>On K=8 cross-video aggregation: <b>Qwen-Omni-7B = 0.21 (core 0.01) even with transcripts</b>
+      — reads one number, but order/sum ≈ 0 — and its real_av is <b>infeasible</b> (can't even
+      ingest 8 clips).</li>
+  </ul>
+  <div class="call">Closed vs open gap = <b>reasoning + AV-ingestion capacity</b>, not just audio.</div>
+</section>
+
+<section class="slide">
+  <div class="kick">Finding 4 — a methodology trap we hit (and it's a contribution)</div>
+  <h2>Verifying gold with a model erases that model's perception gap</h2>
+  <table style="max-width:640px">
+    <tr><th>Same K=8 task, gold source</th><th>gemini real_av (core)</th></tr>
+    <tr><td>transcript-mined facts</td><td class="bad">0.50</td></tr>
+    <tr><td>facts <b>gemini itself verified</b></td><td class="ok">0.94</td></tr>
+  </table>
+  <div class="call">Verifying with the test model <b>selects the numbers it can hear</b> → its
+  perception gap vanishes by construction.</div>
+  <p class="big"><b>⇒ A fair perception benchmark must verify gold <span class="accent" style="color:var(--accent)">independently of the test model</span> — i.e. humans.</b></p>
+</section>
+
+<section class="slide">
+  <div class="kick">The thesis</div>
+  <h2>Today's "long-horizon multimodal" benchmarks mostly measure transcription</h2>
+  <ul class="big">
+    <li>The whole family is <b>transcript-solvable</b> → hardness has collapsed to <b>ASR/OCR precision</b>.</li>
+    <li>That's a legitimate <i>sensor</i> benchmark, but too narrow to carry "AV agent memory / grounded reasoning."</li>
+    <li>To escape it, the <b>target variable must not exist in ASR/OCR</b> — and a text-only upper
+      bound should need a <b>new oracle (human visual-state labels)</b>, not transcripts.</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <div class="kick">The proposal</div>
+  <h2>Split into two explicitly-named tracks</h2>
+  <div class="cols">
+    <div>
+      <h3 style="color:var(--mut)">A · Perception-Precision</h3>
+      <p>RVS-Hard (small text), hard audio, K-number aggregation.</p>
+      <p class="muted">Keep as a clean <b>sensor / open-vs-frontier</b> diagnostic. Already done.</p>
+    </div>
+    <div style="border-left:3px solid var(--accent);padding-left:24px">
+      <h3 style="color:var(--accent)">B · Grounded Agent-State &nbsp;⭐</h3>
+      <p>Tasks whose answer is <b>not in ASR/OCR</b> and not derivable from the test model's own perception.</p>
+      <p class="muted">This is the <b>actual long-horizon AV-agent benchmark</b> — the paper's contribution.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kick">Track B — the meaningful failure modes</div>
+  <h2>Transcript-defeating tasks (need human gold)</h2>
+  <ul>
+    <li><b>Calibrated observability / abstention</b> ⭐ — does a clip actually support a memory update?
+      answer correct / keep / <b>unknown</b> (attacks hallucinated updates).</li>
+    <li><b>Visual counting &amp; density</b> — count pedestrians / signs / vehicles across clips.</li>
+    <li><b>Egocentric route memory</b> (Sekai) — left/right, before/after, same-side, return route.</li>
+    <li><b>Temporal state-change / causal completion</b> · <b>AV synchrony &amp; active speaker</b> ·
+      <b>provenance</b> (observed vs merely claimed).</li>
+  </ul>
+  <p class="muted">All buildable from our existing Sekai walks + SpeechVideoSet clips.</p>
+</section>
+
+<section class="slide">
+  <div class="kick">Feasibility — the pipeline is already working</div>
+  <h2>Real data · codex · gemini · human gold</h2>
+  <ul>
+    <li><b>Data:</b> Sekai walks + ~2,500 SpeechVideoSet clips (transcripts + on-screen text) already mined.</li>
+    <li><b>codex</b> does the heavy, deterministic data assembly + self-verification; we re-verify independently.</li>
+    <li><b>gemini</b> as a first-round filter; a K-difficulty knob to hit any target accuracy.</li>
+    <li><b>Human gold, made cheap:</b> a live labeling website
+      (<span class="muted">cskyl.github.io/emc-spoken-number-label</span>) + a triage that
+      auto-accepts high-confidence samples and sends only the <b>hard/uncertain</b> ones to humans.</li>
+  </ul>
+  <div class="call">The costly part (independent human gold) is engineered down to the minimum.</div>
+</section>
+
+<section class="slide center">
+  <div class="kick">The decision we're asking for</div>
+  <h2>Is Track B the right direction to commit to?</h2>
+  <div class="cols">
+    <div>
+      <p class="pill" style="background:#e7f6ec;color:var(--ok)">Why yes</p>
+      <ul>
+        <li>Sharp thesis + a clean <b>negative result</b> that reframes the field.</li>
+        <li>Novel, transcript-defeating, deployment-relevant failure modes.</li>
+        <li>Data + tooling already in place.</li>
+      </ul>
+    </div>
+    <div>
+      <p class="pill" style="background:#fdecec;color:var(--bad)">Risks &amp; mitigations</p>
+      <ul>
+        <li>Human labeling cost → triage + short clips (built).</li>
+        <li>Gold ambiguity → forced-choice + human agreement study.</li>
+        <li>Scope → start with the <b>observability flagship</b> (60-item pilot).</li>
+      </ul>
+    </div>
+  </div>
+  <div class="call big">Ask: green-light the <b>Grounded-Agent-State track</b>, starting with the
+  calibrated-observability pilot?</div>
+</section>
+
+<div class="foot"><span>EMC-Bench · long-horizon audio-visual benchmark</span><span id="pg"></span></div>
+</div>
+<div id="nav"><button onclick="go(-1)">◀</button><button onclick="go(1)">▶</button></div>
+<script>
+let i=0;const S=[...document.querySelectorAll('.slide')];
+function show(n){i=Math.max(0,Math.min(S.length-1,n));S.forEach((s,k)=>s.classList.toggle('on',k===i));document.getElementById('pg').textContent=(i+1)+' / '+S.length;}
+function go(d){show(i+d);}
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown')go(1);else if(e.key==='ArrowLeft'||e.key==='PageUp')go(-1);else if(e.key==='Home')show(0);else if(e.key==='End')show(S.length-1);});
+show(0);
+</script>
+</body>
+</html>

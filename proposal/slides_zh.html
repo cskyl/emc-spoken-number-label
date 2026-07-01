@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EMC-Bench — 方向提案</title>
+<style>
+  :root{--ink:#1a2230;--mut:#5b6472;--accent:#1d4ed8;--ok:#15803d;--bad:#b91c1c;--line:#e3e7ec;--bg:#fbfcfd}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;font:19px/1.7 "PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:#eef1f4}
+  #deck{height:100vh;overflow:hidden}
+  .slide{display:none;height:100vh;padding:56px 84px 72px;background:var(--bg);flex-direction:column;overflow:auto}
+  .slide.on{display:flex}
+  h1{font-size:38px;line-height:1.25;margin:0 0 8px} h2{font-size:29px;margin:0 0 14px}
+  .kick{color:var(--accent);font-weight:700;letter-spacing:.02em;font-size:15px;margin-bottom:10px}
+  ul{margin:6px 0 0;padding-left:24px} li{margin:10px 0} li small,.muted{color:var(--mut)}
+  .big{font-size:22px} b.n,.accent{color:var(--accent)} .ok{color:var(--ok)} .bad{color:var(--bad)}
+  .cols{display:flex;gap:34px}.cols>div{flex:1}
+  table{border-collapse:collapse;font-size:16px;margin-top:8px;width:100%}
+  th,td{border:1px solid var(--line);padding:6px 10px;text-align:left} th{background:#f0f3f7}
+  .call{background:#fff;border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:8px;padding:12px 16px;margin:12px 0;font-size:20px}
+  .quote{font-size:23px;line-height:1.5;color:#111827;border-left:4px solid var(--accent);padding-left:16px;margin:10px 0}
+  .foot{position:fixed;bottom:16px;left:84px;right:84px;display:flex;justify-content:space-between;color:var(--mut);font-size:13px;border-top:1px solid var(--line);padding-top:8px}
+  .center{justify-content:center}
+  .pill{display:inline-block;background:#eef2ff;color:#3730a3;border-radius:99px;padding:2px 10px;font-size:14px;font-weight:700;margin-right:6px}
+  @media print{.slide{display:flex!important;page-break-after:always;height:auto;min-height:96vh}#nav{display:none}}
+  #nav{position:fixed;bottom:14px;right:20px;display:flex;gap:8px}#nav button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:5px 10px;cursor:pointer;font:inherit}
+</style>
+</head>
+<body>
+<div id="deck">
+
+<section class="slide center">
+  <div class="kick">研究方向提案 · 用于确认思路</div>
+  <h1>前沿模型真的能理解<br>长时程的<span style="color:var(--accent)">视频 + 音频</span>吗?</h1>
+  <p class="big muted">EMC-Bench —— 一个用真实视频/音频、把「感知」与「推理」<b>解耦</b>的 benchmark,
+  以及它告诉我们下一步该做什么。</p>
+  <p class="muted" style="margin-top:26px">多模态 LLM 研究 · 基于 Sekai 第一视角步行视频 + SpeechVideoSet 演讲/播报片段</p>
+</section>
+
+<section class="slide">
+  <div class="kick">核心问题</div>
+  <h2>「长时程多模态推理」对前沿模型真的难吗?</h2>
+  <ul class="big">
+    <li>Agent 越来越多要处理<b>长视频 + 音频</b>、跨很多轮 / 很多天。</li>
+    <li>大家都说「长时程多模态记忆 / 推理」是前沿难题。</li>
+    <li>但<b>真的难吗?</b> 还是模型只是在重读一段本可以直接喂给它的 transcript?</li>
+  </ul>
+  <div class="call">我们的设计能干净地回答 —— 对同一个任务,比较<b>给</b>与<b>不给</b>原始视频/音频。</div>
+</section>
+
+<section class="slide">
+  <div class="kick">方法 —— 让一切干净的那个关键想法</div>
+  <h2>每个任务,两种条件</h2>
+  <div class="cols">
+    <div>
+      <p class="pill">real_av</p>
+      <p>模型拿到<b>真实的 mp4 片段</b> —— 必须自己去听 / 读。</p>
+      <p class="pill">tool_text</p>
+      <p>模型改为拿到<b>ASR 转写 + OCR 文本</b> —— 一个<b>免感知的上界</b>。</p>
+      <div class="call" style="font-size:18px"><b>tool_text − real_av = 感知代价(perception gap)。</b></div>
+    </div>
+    <div>
+      <p class="muted">真实、贴近人类使用的数据:</p>
+      <ul>
+        <li><b>Sekai</b> 第一视角城市步行(环境音、大量街道标识)</li>
+        <li><b>SpeechVideoSet</b> 播报/演讲片段(真实语音 + 屏幕字幕 + 转写)</li>
+      </ul>
+      <p class="muted">已建的 tier:长时程记忆、音视频绑定、跨视频数值聚合、多话题交织、困难聚合。</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kick">发现 1 —— (出人意料的)负结果</div>
+  <h2>把 transcript 给前沿模型,一切都被解决了</h2>
+  <div class="call big"><b>tool_text ≈ 0.99</b>,在<b>每一个</b> tier 上,对前沿模型都成立。</div>
+  <ul>
+    <li>长时程记忆 —— 在文本里被解决。</li>
+    <li>多片段排序 &amp; 来源绑定 —— 在文本里被解决。</li>
+    <li>跨视频数值推理、信念修正、多话题交织 —— 都在文本里被解决。</li>
+  </ul>
+  <div class="quote">「如果决定性的变量能从 ASR/OCR 抄进一个文本 prompt,那视频只是一种昂贵的序列化格式。」</div>
+</section>
+
+<section class="slide">
+  <div class="kick">发现 2 —— 前沿模型真正失败的地方</div>
+  <h2>只有感知精度 —— 而且这是一个「跑步机」</h2>
+  <div class="cols">
+    <div>
+      <ul>
+        <li>小 / 低对比度的<b>屏幕文字</b> → 前沿 <b class="bad">&lt;60%</b>。</li>
+        <li><b>精确复原多个口述数字</b> → 随聚合链长 K 崩溃:</li>
+      </ul>
+      <table>
+        <tr><th>K(要聚合的数字个数)</th><th>real_av</th><th>tool_text</th></tr>
+        <tr><td>5–6</td><td>0.81</td><td>~0.99</td></tr>
+        <tr><td>8</td><td class="bad">0.50</td><td>~1.0</td></tr>
+        <tr><td>10</td><td class="bad">0.39</td><td>~1.0</td></tr>
+      </table>
+    </div>
+    <div>
+      <div class="call"><b>纯感知问题:</b> tool_text ≈ 1.0、单个数字 recall ≈ 1.0 ——
+      听一个数字没问题,但要<i>全部</i>复原时就会听错。</div>
+      <p class="muted">这是真实的失败面,但「字更小、数字更多」是<b>跑步机</b>:分数下降,故事不变。</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kick">发现 3 —— 结构不是杠杆;开源 ≪ 闭源</div>
+  <h2>交织不构成挑战;开源模型甚至不会推理</h2>
+  <ul>
+    <li>把多个话题交织进一条长对话:前沿模型的干扰代价 <b>≈ 0</b>(轻松保持线程分开)。
+      而<b>开源</b>模型(Qwen-Omni)要付 <b>+0.13</b>。</li>
+    <li>在 K=8 跨视频聚合上:<b>Qwen-Omni-7B = 0.21(core 0.01),即使给了 transcript</b>
+      —— 能读一个数字,但排序/求和 ≈ 0 —— 且它的 real_av <b>根本跑不了</b>(连 8 个片段都吃不进去)。</li>
+  </ul>
+  <div class="call">闭源 vs 开源的差距 = <b>推理 + 音视频吞吐能力</b>,不只是音频。</div>
+</section>
+
+<section class="slide">
+  <div class="kick">发现 4 —— 我们踩到的一个方法论陷阱(也是一个贡献)</div>
+  <h2>用模型来验证 gold,会抹掉这个模型的感知差距</h2>
+  <table style="max-width:640px">
+    <tr><th>同样的 K=8 任务,gold 来源</th><th>gemini real_av (core)</th></tr>
+    <tr><td>transcript 挖出来的 fact</td><td class="bad">0.50</td></tr>
+    <tr><td><b>gemini 自己验证过</b>的 fact</td><td class="ok">0.94</td></tr>
+  </table>
+  <div class="call">用待测模型验证 = <b>专挑它听得清的数字</b> → 它的感知差距被构造性地抹平。</div>
+  <p class="big"><b>⇒ 公平的感知 benchmark,gold 必须<span class="accent">独立于待测模型</span>来验证 —— 也就是人工。</b></p>
+</section>
+
+<section class="slide">
+  <div class="kick">核心论点</div>
+  <h2>今天的「长时程多模态」benchmark 主要在衡量「转写」</h2>
+  <ul class="big">
+    <li>整个 family 都是 <b>transcript-solvable</b> → 难度已坍缩为 <b>ASR/OCR 精度</b>。</li>
+    <li>这是个合理的<i>传感器</i> benchmark,但不足以支撑「AV agent 记忆 / 有依据的推理」这个说法。</li>
+    <li>要跳出来,<b>目标变量必须不在 ASR/OCR 里</b>,并且文本上界需要一个
+      <b>新的 oracle(人工的视觉状态标注)</b>,而不是 transcript。</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <div class="kick">提案</div>
+  <h2>明确拆成两条 track</h2>
+  <div class="cols">
+    <div>
+      <h3 style="color:var(--mut)">A · 感知精度 (Perception-Precision)</h3>
+      <p>RVS-Hard(小字)、困难音频、K-数字聚合。</p>
+      <p class="muted">保留为干净的<b>传感器 / 开源-vs-前沿</b>诊断。已完成。</p>
+    </div>
+    <div style="border-left:3px solid var(--accent);padding-left:24px">
+      <h3 style="color:var(--accent)">B · 有依据的 Agent 状态 &nbsp;⭐</h3>
+      <p>答案<b>不在 ASR/OCR 里</b>、也无法从待测模型自己的感知推导出来的任务。</p>
+      <p class="muted">这才是<b>真正的长时程 AV-agent benchmark</b> —— 论文的核心贡献。</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kick">Track B —— 有意义的失败模式</div>
+  <h2>Transcript 攻不破的任务(需要人工 gold)</h2>
+  <ul>
+    <li><b>校准的可观测性 / 弃权(observability / abstention)</b> ⭐ ——
+      这个片段到底支不支持一次记忆更新?答:正确更新 / 保持 / <b>未知(unknown)</b>(打击「幻觉式更新」)。</li>
+    <li><b>视觉计数 &amp; 密度</b> —— 跨片段数行人 / 标牌 / 车辆。</li>
+    <li><b>第一视角路线记忆</b>(Sekai)—— 左/右、先/后、同侧、返程路线。</li>
+    <li><b>时序状态变化 / 因果完成</b> · <b>音视频同步 &amp; 说话人归属</b> ·
+      <b>来源溯源</b>(真的观察到 vs 只是被声称)。</li>
+  </ul>
+  <p class="muted">全部可以从现有的 Sekai 步行 + SpeechVideoSet 片段构建。</p>
+</section>
+
+<section class="slide">
+  <div class="kick">可行性 —— pipeline 已经跑通</div>
+  <h2>真实数据 · codex · gemini · 人工 gold</h2>
+  <ul>
+    <li><b>数据:</b> Sekai 步行 + ~2,500 个 SpeechVideoSet 片段(转写 + 屏幕文字)已挖好。</li>
+    <li><b>codex</b> 负责繁重、确定性的数据组装 + 自验证;我们再独立复核。</li>
+    <li><b>gemini</b> 作为第一轮过滤;用 K-难度旋钮可命中任意目标准确率。</li>
+    <li><b>把人工 gold 变便宜:</b> 一个已上线的标注网站
+      (<span class="muted">cskyl.github.io/emc-spoken-number-label</span>)+ 一个 triage:
+      高置信度样本自动通过,只把<b>难/不确定</b>的送人工。</li>
+  </ul>
+  <div class="call">最贵的那部分(独立人工 gold)已被工程化到最小。</div>
+</section>
+
+<section class="slide center">
+  <div class="kick">我们要请求的决定</div>
+  <h2>Track B 是值得投入的方向吗?</h2>
+  <div class="cols">
+    <div>
+      <p class="pill" style="background:#e7f6ec;color:var(--ok)">支持的理由</p>
+      <ul>
+        <li>论点锋利 + 一个能<b>重构领域认知的负结果</b>。</li>
+        <li>新颖、transcript 攻不破、贴近真实部署的失败模式。</li>
+        <li>数据 + 工具链已就位。</li>
+      </ul>
+    </div>
+    <div>
+      <p class="pill" style="background:#fdecec;color:var(--bad)">风险 &amp; 对策</p>
+      <ul>
+        <li>人工标注成本 → triage + 短片段(已做)。</li>
+        <li>gold 有歧义 → 强制选择 + 人际一致性研究。</li>
+        <li>范围过大 → 从 <b>observability 旗舰</b>(60 条 pilot)起步。</li>
+      </ul>
+    </div>
+  </div>
+  <div class="call big">请求:批准 <b>Grounded-Agent-State track</b>,从校准可观测性 pilot 开始?</div>
+</section>
+
+<div class="foot"><span>EMC-Bench · 长时程音视频 benchmark</span><span id="pg"></span></div>
+</div>
+<div id="nav"><button onclick="go(-1)">◀</button><button onclick="go(1)">▶</button></div>
+<script>
+let i=0;const S=[...document.querySelectorAll('.slide')];
+function show(n){i=Math.max(0,Math.min(S.length-1,n));S.forEach((s,k)=>s.classList.toggle('on',k===i));document.getElementById('pg').textContent=(i+1)+' / '+S.length;}
+function go(d){show(i+d);}
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown')go(1);else if(e.key==='ArrowLeft'||e.key==='PageUp')go(-1);else if(e.key==='Home')show(0);else if(e.key==='End')show(S.length-1);});
+show(0);
+</script>
+</body>
+</html>
